@@ -1,0 +1,38 @@
+# Livre de démonstration : rosaces géométriques, un dessin par recto.
+title: Rosaces
+subtitle: 30 mandalas géométriques à colorier
+author: Atelier Kdp
+seed: 2026
+
+format:
+  trim: [8.5, 11]     # pouces
+  paper: white        # white | cream | standard_color | premium_color
+  bleed: false        # les dessins ne touchent pas le bord
+
+front_matter: [title, copyright]
+blank_backs: true
+
+sections:
+  - generator: rosette
+    count: 30
+    params:
+      levels: 7
+      line_mm: 0.35
+
+qa:
+  min_line_mm: 0.18      # hypothèse, à valider sur une copie d'épreuve
+  min_region_mm2: 4      # hypothèse : zone de 2 x 2 mm minimum
+  min_regions: 40        # écarte les rosaces trop simples
+  max_regions: 450
+
+cover:
+  background: [0.02, 0.06, 0.20, 0]   # CMYK de 0 à 1
+  ink: [0.10, 0.20, 0.30, 0.85]
+  art:
+    generator: rosette
+    seed: 7
+    params: {levels: 8, line_mm: 0.6}
+    color: [0.90, 0.55, 0.0, 0.15]
+  back_text: |
+    30 rosaces géométriques originales,
+    une par page, verso blanc pour éviter les transferts d'encre.
