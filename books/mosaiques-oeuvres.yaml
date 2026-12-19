@@ -1,0 +1,50 @@
+# Démonstration : mosaïques à colorier par numéros tirées d'œuvres du domaine public
+# (Art Institute of Chicago, images CC0). Les images sont téléchargées au premier
+# build puis gardées en cache (~/.cache/kdp/aic, ou $KDP_CACHE).
+# Un vrai volume vise une cinquantaine d'œuvres : ici, les 4 retenues pour l'essai.
+title: Color by Number Masterpieces
+subtitle: Mosaic coloring pages from famous public-domain art
+author: Atelier Kdp
+seed: 2026
+
+format:
+  trim: [8.5, 11]
+  paper: white
+  bleed: false
+
+front_matter: [title, copyright]
+blank_backs: true
+
+sections:
+  - generator: mosaic-art
+    params:
+      tile_mm: 3.6        # taille moyenne d'une tesselle
+      max_colors: 20
+    items:
+      - image: aic:24645
+        title: The Great Wave off Kanagawa
+      - image: aic:63620
+        title: "Ambassadeurs: Aristide Bruant"
+      - image: aic:67166
+        title: Divan Japonais
+      - image: aic:80607
+        title: Self-Portrait
+
+qa:
+  max_attempts: 1         # rendu déterministe : une autre graine donnerait la même page
+
+copyright_text: |
+  Artworks: Art Institute of Chicago, public domain images released under CC0.
+  Mosaic conversion © Atelier Kdp. All rights reserved.
+
+cover:
+  background: [0, 0, 0, 0.88]
+  ink: [0, 0, 0, 0]
+  art:
+    generator: mosaic-art
+    layer: colored
+    params: {image: "aic:24645", tile_mm: 3.6, max_colors: 20}
+  back_text: |
+    Famous artworks turned into mosaic coloring pages.
+    Every tile is numbered; the key names each color.
+    Solutions at the back of the book.

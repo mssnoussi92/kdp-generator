@@ -15,6 +15,9 @@ dependencies = [
     "pikepdf>=8.0",
     "pypdfium2>=4.0",
     "pyyaml>=6.0",
+    "pillow>=10.0",
+    "scipy>=1.11",
+    "scikit-image>=0.22",
 ]
 
 [project.optional-dependencies]
