@@ -32,6 +32,19 @@ def test_page_count_rules():
     InteriorSpec(page_count=590)
 
 
+@pytest.mark.parametrize(
+    "paper, lo, hi",
+    [(Paper.WHITE, 24, 590), (Paper.CREAM, 24, 550), (Paper.STANDARD_COLOR, 72, 600), (Paper.PREMIUM_COLOR, 24, 590)],
+)
+def test_page_limits_by_paper(paper, lo, hi):
+    InteriorSpec(paper=paper, page_count=lo)
+    InteriorSpec(paper=paper, page_count=hi)
+    with pytest.raises(ValueError):
+        InteriorSpec(paper=paper, page_count=lo - 2)
+    with pytest.raises(ValueError):
+        InteriorSpec(paper=paper, page_count=hi + 2)
+
+
 def test_live_area_gutter_side():
     s = InteriorSpec(page_count=100)
     recto, verso = s.live_area(0), s.live_area(1)

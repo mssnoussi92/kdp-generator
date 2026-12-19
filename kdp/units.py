@@ -18,3 +18,7 @@ def inch_to_mm(v: float) -> float:
 
 def mm_to_inch(v: float) -> float:
     return v / MM_PER_INCH
+
+
+def pt_to_mm(v: float) -> float:
+    return v / PT_PER_INCH * MM_PER_INCH

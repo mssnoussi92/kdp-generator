@@ -7,19 +7,37 @@ from pathlib import Path
 
 import yaml
 
-from kdp.book.spec import Paper
+from kdp.book.spec import MIN_FONT_PT, MIN_LINE_PT, Paper
 
 
 @dataclass
 class Section:
+    """Une suite de dessins d'un même générateur.
+
+    `items` (facultatif) donne un dessin par élément : chaque élément complète
+    `params` (par exemple une œuvre différente par page). Sinon, `count` dessins
+    sont tirés avec des graines différentes.
+    """
+
     generator: str
-    count: int
+    count: int = 0
     params: dict = field(default_factory=dict)
+    items: list[dict] | None = None
+
+    def __post_init__(self):
+        if self.items is not None:
+            self.count = len(self.items)
+        if self.count <= 0:
+            raise ValueError(f"section {self.generator} : count ou items requis")
+
+    def params_for(self, k: int) -> dict:
+        return {**self.params, **(self.items[k] if self.items else {})}
 
 
 @dataclass
 class QAConfig:
-    min_line_mm: float = 0.18  # HYPOTHÈSE : ~0,5 pt, à valider sur une copie d'épreuve
+    min_line_mm: float = MIN_LINE_PT * 25.4 / 72  # 0,75 pt (aide KDP)
+    min_label_pt: float = MIN_FONT_PT
     min_region_mm2: float = 4.0  # HYPOTHÈSE : zone de 2 x 2 mm, adultes
     min_regions: int = 0
     max_regions: int = 100_000
@@ -33,7 +51,8 @@ class CoverConfig:
     art_generator: str | None = None
     art_params: dict = field(default_factory=dict)
     art_seed: int = 1
-    art_color: list[float] = field(default_factory=lambda: [0, 0, 0, 1])
+    art_color: list[float] | None = None  # None : couleurs du dessin
+    art_layer: str = "page"  # page | colored (version en couleur fournie par le générateur)
     back_text: str = ""
 
 
@@ -69,7 +88,8 @@ class BookConfig:
                 art_generator=art["generator"],
                 art_params=art.get("params", {}),
                 art_seed=art.get("seed", 1),
-                art_color=art.get("color", [0, 0, 0, 1]),
+                art_color=art.get("color"),
+                art_layer=art.get("layer", "page"),
             )
         return cls(
             sections=[Section(**s) for s in d.pop("sections")],

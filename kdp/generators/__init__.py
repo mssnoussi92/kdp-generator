@@ -1,8 +1,8 @@
 """Registre des générateurs de pages.
 
-Un générateur est une fonction `(seed: int, params: dict) -> Page` enregistrée
-sous un nom avec `@register("nom")`. Un livre les appelle par ce nom dans sa
-fiche YAML.
+Un générateur est une fonction `(seed: int, params: dict, frame: Frame) -> Page`
+enregistrée sous un nom avec `@register("nom")`. Un livre les appelle par ce nom
+dans sa fiche YAML. `frame` est la zone utile réelle de la page, en mm.
 """
 
 from __future__ import annotations
@@ -11,10 +11,11 @@ import importlib
 import pkgutil
 from typing import Callable
 
-from kdp.page import Page
+from kdp.page import Frame, Page
 
-Generator = Callable[[int, dict], Page]
+Generator = Callable[[int, dict, Frame], Page]
 _REGISTRY: dict[str, Generator] = {}
+_loaded = False
 
 
 def register(name: str) -> Callable[[Generator], Generator]:
@@ -28,13 +29,18 @@ def register(name: str) -> Callable[[Generator], Generator]:
 
 
 def _load_all() -> None:
+    # Un indicateur, et non « registre vide » : un générateur enregistré ailleurs
+    # (un test, un plugin) ne doit pas empêcher le chargement des modules intégrés.
+    global _loaded
+    if _loaded:
+        return
     for mod in pkgutil.iter_modules(__path__):
         importlib.import_module(f"{__name__}.{mod.name}")
+    _loaded = True
 
 
 def get(name: str) -> Generator:
-    if not _REGISTRY:
-        _load_all()
+    _load_all()
     try:
         return _REGISTRY[name]
     except KeyError:
@@ -42,6 +48,5 @@ def get(name: str) -> Generator:
 
 
 def available() -> list[str]:
-    if not _REGISTRY:
-        _load_all()
+    _load_all()
     return sorted(_REGISTRY)
