@@ -15,11 +15,11 @@ from shapely import affinity
 from kdp.generators import register
 from kdp.geom.symmetry import circle, petal, regular_polygon, rotated_copies, star_polygon
 from kdp.geom.utils import noded, regions_of
-from kdp.page import Page, Stroke
+from kdp.page import Frame, Line, Page
 
 
 @register("rosette")
-def rosette(seed: int, params: dict) -> Page:
+def rosette(seed: int, params: dict, frame: Frame | None = None) -> Page:
     rnd = random.Random(seed)
     R = float(params.get("radius_mm", 90))
     levels = int(params.get("levels", 7))
@@ -51,7 +51,7 @@ def rosette(seed: int, params: dict) -> Page:
     lines = noded(shapes)
     lines = affinity.translate(lines, R, R)
     return Page(
-        strokes=[Stroke(lines, width_mm=width)],
+        items=[Line(lines, width_mm=width)],
         size=(2 * R, 2 * R),
         regions=regions_of(lines),
         meta={"generator": "rosette", "seed": seed, "folds": n},

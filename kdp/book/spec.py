@@ -4,6 +4,7 @@ Toutes les valeurs viennent de l'aide KDP, relevée le 2026-12-18 :
 - gabarit et fond perdu : https://kdp.amazon.com/en_US/help/topic/G201834260
 - marges et formats    : https://kdp.amazon.com/help/topic/G201857950
 - couverture et dos    : https://kdp.amazon.com/en_US/help/topic/G201953020
+- nombre de pages par papier et format : https://kdp.amazon.com/en_US/help/topic/GVBQ3CMEQW3W2VL6
 
 Les valeurs marquées HYPOTHÈSE ne figurent pas dans cette aide et sont à confirmer.
 """
@@ -14,9 +15,16 @@ from dataclasses import dataclass
 from enum import Enum
 
 BLEED = 0.125  # pouces, ajouté sur le bord extérieur, en haut et en bas
-MIN_PAGES = 24
+MIN_PAGES = 24  # minimum général ; la couleur standard demande davantage (voir min_pages)
 MIN_PAGES_SPINE_TEXT = 79
 SPINE_TEXT_MARGIN = 0.0625  # marge entre le texte du dos et les plis
+# Qualité d'impression (G201857950) : corps, trait et gris minimaux
+MIN_FONT_PT = 7.0
+MIN_LINE_PT = 0.75
+MIN_GRAY = 0.10  # un gris plus clair que 10 % risque de ne pas s'imprimer
+# Pages blanches consécutives tolérées (G201834260)
+MAX_BLANK_RUN = 4  # au début ou au milieu du livre
+MAX_BLANK_RUN_END = 10  # à la fin
 COVER_SAFE = 0.125  # texte de 1re et 4e à au moins 0,125" du bord rogné
 
 # (nombre de pages maximal de la tranche, marge intérieure en pouces)
@@ -44,11 +52,35 @@ SPINE_PER_PAGE = {
     Paper.PREMIUM_COLOR: 0.002347,
 }
 
-# Nombre de pages maximal connu par (format, papier). Seul le 8,5 x 11 blanc
-# a été relevé ; les autres formats doivent être ajoutés après vérification.
+# Nombre de pages minimal par papier (la couleur standard impose 72 pages).
+MIN_PAGES_BY_PAPER = {Paper.STANDARD_COLOR: 72}
+
+# Nombre de pages maximal connu par (format, papier). Seul le 8,5 x 11 a été
+# relevé ; les autres formats doivent être ajoutés après vérification.
 MAX_PAGES = {
     ((8.5, 11.0), Paper.WHITE): 590,
+    ((8.5, 11.0), Paper.CREAM): 550,
+    ((8.5, 11.0), Paper.STANDARD_COLOR): 600,
+    ((8.5, 11.0), Paper.PREMIUM_COLOR): 590,
 }
+
+
+def min_pages(paper: Paper) -> int:
+    return MIN_PAGES_BY_PAPER.get(paper, MIN_PAGES)
+
+
+def spine_text_size(spine_w: float, text_w_at_1pt: float, spine_h: float, max_pt: float = 14.0) -> float | None:
+    """Corps du texte de dos, ou None s'il ne peut pas atteindre MIN_FONT_PT.
+
+    `text_w_at_1pt` : longueur du texte (pouces) pour un corps de 1 pt. Le texte
+    tourne de 90° : sa hauteur doit tenir dans la largeur du dos moins les marges,
+    sa longueur dans la hauteur du dos moins les marges.
+    """
+    room = (spine_w - 2 * SPINE_TEXT_MARGIN) * 72.0
+    size = min(max_pt, room * 0.7)  # corps ≈ 1,4 x la hauteur des capitales
+    if text_w_at_1pt > 0:
+        size = min(size, (spine_h - 2 * COVER_SAFE) / text_w_at_1pt)
+    return size if size >= MIN_FONT_PT else None
 
 
 def gutter_for(page_count: int) -> float:
@@ -95,8 +127,8 @@ class InteriorSpec:
     def __post_init__(self):
         if self.page_count % 2:
             raise ValueError("le nombre de pages doit être pair")
-        if self.page_count < MIN_PAGES:
-            raise ValueError(f"KDP exige au moins {MIN_PAGES} pages")
+        if self.page_count < min_pages(self.paper):
+            raise ValueError(f"KDP exige au moins {min_pages(self.paper)} pages sur ce papier")
         mx = MAX_PAGES.get(((self.trim_w, self.trim_h), self.paper))
         if mx is not None and self.page_count > mx:
             raise ValueError(f"KDP limite ce format à {mx} pages")

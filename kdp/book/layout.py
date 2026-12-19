@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from kdp.book.config import BookConfig
-from kdp.book.spec import MIN_PAGES
+from kdp.book.spec import MAX_BLANK_RUN, MAX_BLANK_RUN_END, min_pages
 from kdp.page import Page
 
 
@@ -38,6 +38,26 @@ def sequence(cfg: BookConfig, arts: list[Page]) -> list[Slot]:
         for i, sol in solved:
             slots.append(Slot("solution", sol, item=i, label=f"Solution {i + 1}"))
 
-    while len(slots) < MIN_PAGES or len(slots) % 2:
+    while len(slots) < min_pages(cfg.paper) or len(slots) % 2:
         slots.append(Slot("blank"))
     return slots
+
+
+def blank_run_problems(slots: list[Slot]) -> list[str]:
+    """Règle KDP : au plus 4 pages blanches consécutives au début ou au milieu,
+    au plus 10 à la fin."""
+    problems, run, start = [], 0, 0
+    for i, s in enumerate(slots + [Slot("end")]):
+        if s.kind == "blank":
+            if run == 0:
+                start = i
+            run += 1
+            continue
+        if run:
+            at_end = s.kind == "end"
+            limit = MAX_BLANK_RUN_END if at_end else MAX_BLANK_RUN
+            if run > limit:
+                where = "à la fin" if at_end else f"à partir de la page {start + 1}"
+                problems.append(f"{run} pages blanches consécutives {where} (KDP : {limit} au plus)")
+        run = 0
+    return problems
